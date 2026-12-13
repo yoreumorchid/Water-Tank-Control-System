@@ -10,6 +10,23 @@ The system should detect a high water level and switch off the inlet pump within
 1. Open [Wokwi project](https://wokwi.com/projects/483275427459391489).
 2. Click the Play button then check serial monitor for output.
 
+## Code layout
+
+| File | Responsibility |
+| --- | --- |
+| `sketch.ino` | Startup and task creation |
+| `shared.h` / `shared.cpp` | Common settings, messages, queues, clock and state access |
+| `tasks.h` | Task declarations |
+| `sensor.cpp` | T1 |
+| `transmitter.cpp` | T2 |
+| `telemetry.cpp` | T3 |
+| `receiver.cpp` | T4 |
+| `background.cpp` | T5 |
+
+Please check [INTERFACES.md](INTERFACES.md) before implementing a task.
+
+T3 now publishes a routine report every 200 ms and logs its job timings. Other tasks are still placeholders. Until T2 is implemented, the routine queue fills after about 3.2 seconds and T3 reports QUEUE_FULL. The planned 3 ms CPU workload will be added after calibration.
+
 ## Working together
 
 - Use the shared interface definitions when implementing your part
