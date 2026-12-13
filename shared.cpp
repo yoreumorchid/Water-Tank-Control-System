@@ -25,6 +25,8 @@ void check(bool ok, const char *operation) {
 }
 
 void initShared() {
+  pinMode(cfg::PUMP_LED_PIN, OUTPUT);
+  digitalWrite(cfg::PUMP_LED_PIN, tank.pumpOn ? HIGH : LOW);
   startGate = xEventGroupCreate();
   urgentQueue = xQueueCreate(cfg::QUEUE_LENGTH, sizeof(Message));
   routineQueue = xQueueCreate(cfg::QUEUE_LENGTH, sizeof(Message));
@@ -61,6 +63,7 @@ void setLevelMl(uint32_t levelMl) {
 
 void setPumpOn(bool on) {
   portENTER_CRITICAL(&stateLock);
+  digitalWrite(cfg::PUMP_LED_PIN, on ? HIGH : LOW);
   tank.pumpOn = on;
   portEXIT_CRITICAL(&stateLock);
 }

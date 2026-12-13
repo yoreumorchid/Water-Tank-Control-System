@@ -17,6 +17,7 @@ constexpr uint32_t LINK_MS = 10;
 constexpr uint32_t URGENT_DEADLINE_MS = 200;
 constexpr uint32_t HIGH_LEVEL_ML = 9000;
 constexpr uint32_t CAPACITY_ML = 10000;
+constexpr uint8_t PUMP_LED_PIN = 4;
 constexpr size_t QUEUE_LENGTH = 16;
 }
 

@@ -16,6 +16,7 @@ The common setup and T3's periodic publishing are implemented. T1, T2, T4 and T5
 
 - All tasks call `waitForStart()` first. The shared starting tick is `startTick`.
 - Water levels use millilitres. The starting state is 8500 mL with the pump ON.
+- GPIO4 is reserved for the green pump-status LED. It is lit when the pump is ON.
 - `nowUs()` returns microseconds from one shared epoch. Divide by 1000 for milliseconds.
 - `cfg` in `shared.h` holds periods, deadlines, queue size and the future policy setting.
 - Priorities are assigned in `sketch.ino`: T4=5, T2=4, T1=3, T3=2, T5=1.
@@ -28,7 +29,7 @@ The common setup and T3's periodic publishing are implemented. T1, T2, T4 and T5
 | --- | --- |
 | `readTank()` | Get a consistent snapshot of water level and pump state |
 | `setLevelMl(value)` | Update the water level; used by T1 |
-| `setPumpOn(on)` | Update the pump state; used by T4 |
+| `setPumpOn(on)` | Update the pump state and its LED output; used by T4 |
 | `publishMessage(type, levelMl, eventUs)` | Allocate an ID and enqueue sequence, send to the matching queue and notify T2 |
 
 `publishMessage()` returns `ok`, `messageId` and `queuedUs`. A full queue returns `ok=false`; the caller must record the failure. The helper never retries. `queuedUs` is sampled after the send and before notifying T2, so a producer can retain its enqueue completion time even if T2 preempts it.
@@ -48,7 +49,7 @@ Use the `Message` struct from `shared.h`
 
 T1 publishes to `urgentQueue`; T3 publishes to `routineQueue`. T2 selects and transmits messages, then sends to `receiverQueue`. T4 receives from it. T2 should check both queues before waiting on its task notification.
 
-Message selection, the simulated transmission delay, pump control and computation workloads are not implemented yet. `cfg::POLICY` is reserved for the future T2 implementation and currently has no effect.
+Message selection, the simulated transmission delay, T4's pump-control logic and computation workloads are not implemented yet. T4 can call `setPumpOn(false)` to turn off the pump state and LED together. `cfg::POLICY` is reserved for the future T2 implementation and currently has no effect.
 
 T3 prints `JOB,T3,job_id,release_us,start_us,finish_us,msg_id,level_ml,status`. Scheduled releases are 0, 200000, 400000 us, and so on. Failed sends use `finish_us=-1` and status QUEUE_FULL, not successful completion. Until T2 consumes messages, the 16-message routine queue fills after about 3.2 seconds. T3's planned 3 ms computation still needs calibration; Serial logging adds overhead, so these are basic integration logs.
 

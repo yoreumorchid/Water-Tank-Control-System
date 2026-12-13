@@ -10,6 +10,8 @@ The system should detect a high water level and switch off the inlet pump within
 1. Open [Wokwi project](https://wokwi.com/projects/483275427459391489).
 2. Click the Play button then check serial monitor for output.
 
+The green **Pump status** LED shows the pump state: ON means lit, OFF means unlit. It connects to GPIO4 through a 220-ohm resistor. It stays lit until T4's pump-control logic is implemented. Update `diagram.json`, `shared.h` and `shared.cpp` together in Wokwi.
+
 ## Code layout
 
 | File | Responsibility |
