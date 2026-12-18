@@ -1,6 +1,7 @@
 # Shared interfaces
 
-The common setup and T3's periodic publishing are implemented. T1, T2, T4 and T5 are still placeholders.
+All five tasks now have implementations. 
+T3 includes fixed computation targeting 3 ms per job. 
 
 ## Files to work on
 
@@ -18,7 +19,7 @@ The common setup and T3's periodic publishing are implemented. T1, T2, T4 and T5
 - Water levels use millilitres. The starting state is 8500 mL with the pump ON.
 - GPIO4 is reserved for the green pump-status LED. It is lit when the pump is ON.
 - `nowUs()` returns microseconds from one shared epoch. Divide by 1000 for milliseconds.
-- `cfg` in `shared.h` holds periods, deadlines, queue size and the future policy setting.
+- `cfg` in `shared.h` holds periods, deadlines, queue size and the policy setting. FIFO is implemented; urgent-first selection is still TODO in T2.
 - Priorities are assigned in `sketch.ino`: T4=5, T2=4, T1=3, T3=2, T5=1.
 
 **To Team**: Could we record time in microseconds (μs) to capture sub-millisecond intervals, and store water levels as integers in milliliters (mL) (e.g., recording 8.5 L as 8500)? When generating reports, these values ​​can then be converted back into milliseconds (ms) and liters (L).
@@ -47,10 +48,14 @@ Use the `Message` struct from `shared.h`
 - `enqueueUs`: sender enqueue attempt time, sampled before the queue call.
 - `arrivalUs`: initially zero; T2 must fill it when forwarding to the receiver queue.
 
-T1 publishes to `urgentQueue`; T3 publishes to `routineQueue`. T2 selects and transmits messages, then sends to `receiverQueue`. T4 receives from it. T2 should check both queues before waiting on its task notification.
+T1 publishes to `urgentQueue` and T3 publishes to `routineQueue`. 
+T2 selects and transmits messages, then sends to `receiverQueue`. 
+T4 receives from it. T2 should check both queues before waiting on its task notification.
 
-Message selection, the simulated transmission delay, T4's pump-control logic and computation workloads are not implemented yet. T4 can call `setPumpOn(false)` to turn off the pump state and LED together. `cfg::POLICY` is reserved for the future T2 implementation and currently has no effect.
+T2 selects messages in FIFO order, performs its computation, waits for the simulated link delay and forwards messages to T4. T4 processes them and calls `setPumpOn(false)` for HighWater, switching off the pump state and LED together.
 
-T3 prints `JOB,T3,job_id,release_us,start_us,finish_us,msg_id,level_ml,status`. Scheduled releases are 0, 200000, 400000 us, and so on. Failed sends use `finish_us=-1` and status QUEUE_FULL, not successful completion. Until T2 consumes messages, the 16-message routine queue fills after about 3.2 seconds. T3's planned 3 ms computation still needs calibration; Serial logging adds overhead, so these are basic integration logs.
+T3 prints `JOB,T3,job_id,release_us,start_us,finish_us,msg_id,level_ml,status`. Scheduled releases are 0, 200000, 400000 us, and so on. Failed sends use `finish_us=-1` and status QUEUE_FULL. OK means enqueue succeeded; a completed job meets its 200 ms deadline only when `finish_us - release_us <= 200000`.
 
-For timing records, agree on task/job IDs and `release_us`, `start_us`, `finish_us` before integrating the tasks. Periodic releases must remain the scheduled times even if starts are late; tick conversion and boundary alignment still need to be handled by the task implementations.
+T3 performs `3 * 2578 = 7734` loop iterations per job before generating its report. This reuses the existing T5 calibration as an estimate of 3 ms CPU computation. A preempted job's start-to-finish time can exceed 3 ms because it includes interference, enqueue operations and other overheads. 
+
+Use task/job IDs and `release_us`, `start_us`, `finish_us` to match timing records. Periodic releases remain the scheduled times even when starts are late. T1, T3 and T5 convert periods to ticks and align their releases with the common microsecond epoch.

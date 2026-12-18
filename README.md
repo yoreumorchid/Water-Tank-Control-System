@@ -10,7 +10,7 @@ The system should detect a high water level and switch off the inlet pump within
 1. Open [Wokwi project](https://wokwi.com/projects/483275427459391489).
 2. Click the Play button then check serial monitor for output.
 
-The green **Pump status** LED shows the pump state: ON means lit, OFF means unlit. It connects to GPIO4 through a 220-ohm resistor. It stays lit until T4's pump-control logic is implemented. Update `diagram.json`, `shared.h` and `shared.cpp` together in Wokwi.
+The green **Pump status** LED shows the pump state: ON means lit, OFF means unlit. It connects to GPIO4 through a 220-ohm resistor. T4 turns it off when it processes a HighWater message. Keep `diagram.json`, `shared.h` and `shared.cpp` consistent when updating Wokwi.
 
 ## Code layout
 
@@ -27,7 +27,9 @@ The green **Pump status** LED shows the pump state: ON means lit, OFF means unli
 
 Please check [INTERFACES.md](INTERFACES.md) before implementing a task.
 
-T3 now publishes a routine report every 200 ms and logs its job timings. Other tasks are still placeholders. Until T2 is implemented, the routine queue fills after about 3.2 seconds and T3 reports QUEUE_FULL. The planned 3 ms CPU workload will be added after calibration.
+All five tasks now have implementations. 
+T3 publishes a routine report every 200 ms, logs its job timings and performs fixed computation targeting 3 ms, using the same 2578 iterations/ms calibration as the other tasks. T2 consumes the sender queues and forwards messages to T4. 
+FIFO is implemented and urgent-first selection is still TODO.
 
 ## Working together
 
