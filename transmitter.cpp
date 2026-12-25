@@ -36,7 +36,8 @@ bool selectNext(Message &out) {
   bool takeUrgent = hasUrgent && (!hasRoutine || urgent.enqueueSeq < routine.enqueueSeq);
 
   if (cfg::POLICY == Policy::UrgentFirst) {
-    // TODO: urgent-first selection (Part 3). Uses FIFO until implemented.
+    // Any waiting urgent message goes first. Each queue keeps arrival order within its class.
+    takeUrgent = hasUrgent;
   }
 
   return xQueueReceive(takeUrgent ? urgentQueue : routineQueue, &out, 0) == pdPASS;
