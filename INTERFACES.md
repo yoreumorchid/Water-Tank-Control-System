@@ -8,7 +8,7 @@ T3 includes fixed computation targeting 3 ms per job.
 | Task | File |
 | --- | --- |
 | T1: level sensor | `sensor.cpp` |
-| T2: transmitter and FIFO | `transmitter.cpp` |
+| T2: transmitter, FIFO and urgent-first | `transmitter.cpp` |
 | T3: routine telemetry | `telemetry.cpp` |
 | T4: receiver and pump control | `receiver.cpp` |
 | T5: background workload | `background.cpp` |
@@ -19,7 +19,7 @@ T3 includes fixed computation targeting 3 ms per job.
 - Water levels use millilitres. The starting state is 8500 mL with the pump ON.
 - GPIO4 is reserved for the green pump-status LED. It is lit when the pump is ON.
 - `nowUs()` returns microseconds from one shared epoch. Divide by 1000 for milliseconds.
-- `cfg` in `shared.h` holds periods, deadlines, queue size and the policy setting. FIFO is implemented; urgent-first selection is still TODO in T2.
+- `cfg` in `shared.h` holds periods, deadlines, queue size and the policy setting. T2 supports both `Policy::Fifo` and `Policy::UrgentFirst`.
 - Priorities are assigned in `sketch.ino`: T4=5, T2=4, T1=3, T3=2, T5=1.
 
 **To Team**: Could we record time in microseconds (μs) to capture sub-millisecond intervals, and store water levels as integers in milliliters (mL) (e.g., recording 8.5 L as 8500)? When generating reports, these values ​​can then be converted back into milliseconds (ms) and liters (L).
@@ -52,7 +52,7 @@ T1 publishes to `urgentQueue` and T3 publishes to `routineQueue`.
 T2 selects and transmits messages, then sends to `receiverQueue`. 
 T4 receives from it. T2 should check both queues before waiting on its task notification.
 
-T2 selects messages in FIFO order, performs its computation, waits for the simulated link delay and forwards messages to T4. T4 processes them and calls `setPumpOn(false)` for HighWater, switching off the pump state and LED together.
+T2 selects messages using the active policy, performs its computation, waits for the simulated link delay and forwards messages to T4. T4 processes them and calls `setPumpOn(false)` for HighWater, switching off the pump state and LED together.
 
 T3 prints `JOB,T3,job_id,release_us,start_us,finish_us,msg_id,level_ml,status`. Scheduled releases are 0, 200000, 400000 us, and so on. Failed sends use `finish_us=-1` and status QUEUE_FULL. OK means enqueue succeeded; a completed job meets its 200 ms deadline only when `finish_us - release_us <= 200000`.
 
