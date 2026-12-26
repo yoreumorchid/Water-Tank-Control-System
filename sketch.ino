@@ -7,6 +7,8 @@
 #endif
 
 void setup() {
+  // Part 3 logs a burst of messages. A larger buffer stops T2 and T4 from waiting for the serial port.
+  if (cfg::PART3_TEST) Serial.setTxBufferSize(8192);
   Serial.begin(115200);
   delay(200);
 
@@ -18,8 +20,13 @@ void setup() {
   initShared();
   check(xTaskCreate(receiverTask, "T4", 3072, nullptr, 5, nullptr) == pdPASS, "create T4");
   check(xTaskCreate(transmitterTask, "T2", 3072, nullptr, 4, &transmitterHandle) == pdPASS, "create T2");
-  check(xTaskCreate(sensorTask, "T1", 3072, nullptr, 3, nullptr) == pdPASS, "create T1");
-  check(xTaskCreate(telemetryTask, "T3", 3072, nullptr, 2, nullptr) == pdPASS, "create T3");
+  if (cfg::PART3_TEST) {
+    // Fixed message workload for the FIFO / urgent-first comparison.
+    check(xTaskCreate(part3SenderTask, "P3", 3072, nullptr, 3, nullptr) == pdPASS, "create P3");
+  } else {
+    check(xTaskCreate(sensorTask, "T1", 3072, nullptr, 3, nullptr) == pdPASS, "create T1");
+    check(xTaskCreate(telemetryTask, "T3", 3072, nullptr, 2, nullptr) == pdPASS, "create T3");
+  }
   check(xTaskCreate(backgroundTask, "T5", 3072, nullptr, 1, nullptr) == pdPASS, "create T5");
   startRun();
   vTaskDelete(nullptr);

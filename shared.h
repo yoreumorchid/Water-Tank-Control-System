@@ -10,6 +10,8 @@ enum class MessageType { Routine, HighWater };
 
 namespace cfg {
 constexpr Policy POLICY = Policy::Fifo;
+// true: Part 3 policy test (test sender replaces T1 and T3). false: normal system.
+constexpr bool PART3_TEST = false;
 constexpr uint32_t SENSOR_MS = 50;
 constexpr uint32_t TELEMETRY_MS = 200;
 constexpr uint32_t BACKGROUND_MS = 100;

@@ -24,12 +24,25 @@ The green **Pump status** LED shows the pump state: ON means lit, OFF means unli
 | `telemetry.cpp` | T3 |
 | `receiver.cpp` | T4 |
 | `background.cpp` | T5 |
+| `part3_sender.cpp` | Part 3 test sender (used only when `PART3_TEST` is true) |
+| `analyse_part3.py` | Checks and compares the two Part 3 logs |
 
 Please check [INTERFACES.md](INTERFACES.md) before implementing a task.
 
 All five tasks now have implementations. 
 T3 publishes a routine report every 200 ms, logs its job timings and performs fixed computation targeting 3 ms, using the same 2578 iterations/ms calibration as the other tasks. T2 consumes the sender queues and forwards messages to T4. 
-FIFO is implemented and urgent-first selection is still TODO.
+T2 supports FIFO and urgent-first selection, set by `cfg::POLICY` in `shared.h`.
+
+## Part 3 policy test
+
+The test sender replaces T1 and T3 so that both policies receive the same messages. The workload and predictions are in [part3_test_plan.md](part3_test_plan.md).
+
+1. In `shared.h`, set `PART3_TEST = true` and `POLICY = Policy::Fifo`. Keep `T5_WORK_MS = 20` in `background.cpp`.
+2. Run until `PART3_DONE` appears, then save the Serial Monitor text as `logs/part3_fifo.txt`.
+3. Change only `POLICY` to `Policy::UrgentFirst`, run again and save `logs/part3_urgent_first.txt`.
+4. Run `python analyse_part3.py logs/part3_fifo.txt logs/part3_urgent_first.txt`.
+
+Set `PART3_TEST = false` and `POLICY = Policy::Fifo` for the normal system.
 
 ## Working together
 
