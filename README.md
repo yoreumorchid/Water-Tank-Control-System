@@ -44,6 +44,23 @@ The test sender replaces T1 and T3 so that both policies receive the same messag
 
 Set `PART3_TEST = false` and `POLICY = Policy::Fifo` for the normal system.
 
+### Check the message inputs
+
+The sender samples the board clock immediately before each call to `publishMessage()`.
+It buffers the results until 2500 ms. Each `GEN` record contains the message ID, type,
+scheduled time in ms, measured event time in µs and queue status. The 17 routine
+messages in case B share one target time and are published one at a time.
+
+The analysis checks each run against the plan, matches IDs, types and event timestamps
+across `GEN`, `TX` and `RX`, and reports differences in measured times between runs.
+Append `--csv inputs.csv` to step 4 to save the comparison to a new file.
+Append `--require-exact` to fail on any measured difference. This stricter check
+fails on the original buffered logs because routine ID 14 differs by 1 µs.
+Always use the measured event time for end-to-end calculations.
+
+Run `python -B -m unittest discover -s tests` from the repository root to check
+the analysis against the original buffered logs and deliberately invalid traces.
+
 ## Working together
 
 - Use the shared interface definitions when implementing your part

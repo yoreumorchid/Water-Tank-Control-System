@@ -10,20 +10,30 @@ namespace {
 struct Step {
   uint32_t atMs;     // planned generation time
   MessageType type;
-  uint32_t count;    // messages generated at this time
+  uint32_t count;    // consecutive messages sharing this target time
 };
 
-// Case A: example workload from the project brief (routine 0, 2 ms; urgent 4 ms).
-// Case B: 17 routine messages waiting before the urgent one. The link takes the
-//         first at once and the other 16 fill the routine queue.
+// In both cases the alarm is due 4 ms after the first routine message.
+constexpr uint32_t CASE_A_MS = 100;
+constexpr uint32_t CASE_B_MS = 300;
+constexpr uint32_t ROUTINE_LEVEL_ML = 8500;
+static_assert(ROUTINE_LEVEL_ML < cfg::HIGH_LEVEL_ML, "Routine input must be below the alarm level");
+
 constexpr Step STEPS[] = {
-    {100, MessageType::Routine, 1},
-    {102, MessageType::Routine, 1},
-    {104, MessageType::HighWater, 1},
-    {300, MessageType::Routine, 17},
-    {304, MessageType::HighWater, 1},
+    // A: the brief's 0, 2, 4 ms example, after startup.
+    {CASE_A_MS,     MessageType::Routine, 1},
+    {CASE_A_MS + 2, MessageType::Routine, 1},
+    {CASE_A_MS + 4, MessageType::HighWater, 1},
+    // B: one routine in flight and 16 waiting when the alarm arrives.
+    {CASE_B_MS,     MessageType::Routine, 17},
+    {CASE_B_MS + 4, MessageType::HighWater, 1},
 };
-constexpr uint32_t TOTAL = 21;
+
+// Size the log from the schedule so a longer burst cannot be silently truncated.
+constexpr uint32_t messageCount(size_t steps) {
+  return steps == 0 ? 0 : STEPS[steps - 1].count + messageCount(steps - 1);
+}
+constexpr uint32_t TOTAL = messageCount(sizeof(STEPS) / sizeof(STEPS[0]));
 constexpr uint32_t REPORT_MS = 2500;  // after all messages and T5 jobs have finished
 
 struct Sent {
@@ -54,7 +64,10 @@ void part3SenderTask(void *) {
   for (const Step &step : STEPS) {
     waitUntilMs(step.atMs);
     for (uint32_t i = 0; i < step.count && n < TOTAL; ++i) {
-      const uint32_t levelMl = step.type == MessageType::HighWater ? 9000 : 8500;
+      const uint32_t levelMl = step.type == MessageType::HighWater
+                                   ? cfg::HIGH_LEVEL_ML : ROUTINE_LEVEL_ML;
+      // Sample each event before publishMessage assigns its ID and can wake T2.
+      // Keep this actual time separate from the common target, even within a burst.
       const int64_t eventUs = nowUs();
       const PublishResult result = publishMessage(step.type, levelMl, eventUs);
       sent[n++] = {result.messageId, step.atMs, step.type, eventUs, result.ok};
