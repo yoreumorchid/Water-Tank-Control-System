@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "dashboard.h"
 #include "shared.h"
 #include "tasks.h"
 
@@ -28,6 +29,7 @@ void setup() {
     check(xTaskCreate(telemetryTask, "T3", 3072, nullptr, 2, nullptr) == pdPASS, "create T3");
   }
   check(xTaskCreate(backgroundTask, "T5", 3072, nullptr, 1, nullptr) == pdPASS, "create T5");
+  if (cfg::DEMO_DISPLAY) startDashboard();
   startRun();
   vTaskDelete(nullptr);
 }

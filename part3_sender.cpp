@@ -66,6 +66,7 @@ void part3SenderTask(void *) {
     for (uint32_t i = 0; i < step.count && n < TOTAL; ++i) {
       const uint32_t levelMl = step.type == MessageType::HighWater
                                    ? cfg::HIGH_LEVEL_ML : ROUTINE_LEVEL_ML;
+      if (cfg::DEMO_DISPLAY && step.type == MessageType::HighWater) setLevelMl(levelMl);
       // Sample each event before publishMessage assigns its ID and can wake T2.
       // Keep this actual time separate from the common target, even within a burst.
       const int64_t eventUs = nowUs();

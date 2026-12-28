@@ -1,3 +1,4 @@
+#include "dashboard.h"
 #include "shared.h"
 #include "tasks.h"
 
@@ -69,6 +70,7 @@ void receiverTask(void *) {
       } else {
         deadlineStatus = "MET";
       }
+      if (cfg::DEMO_DISPLAY) recordDashboardAlert(message.id, e2eUs);
     }
 
     // Part 2 log: matches T1/T2/T3/T5 column structure

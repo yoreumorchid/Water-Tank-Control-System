@@ -5,24 +5,49 @@
   "parts": [
     { "id": "esp", "type": "board-esp32-c3-devkitm-1", "top": 0, "left": 0 },
     {
+      "id": "tankDisplay",
+      "type": "board-ssd1306",
+      "top": -40,
+      "left": 245,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "id": "tankLabel",
+      "type": "wokwi-text",
+      "top": -80,
+      "left": 245,
+      "attrs": { "text": "WATER TANK  /  10 L" }
+    },
+    {
       "id": "pumpLed",
       "type": "wokwi-led",
-      "top": -20,
-      "left": 220,
+      "top": 190,
+      "left": 265,
       "attrs": { "color": "green", "label": "Pump status" }
     },
     {
       "id": "pumpResistor",
       "type": "wokwi-resistor",
-      "top": 80,
-      "left": 220,
+      "top": 255,
+      "left": 246,
       "rotate": 90,
       "attrs": { "value": "220" }
+    },
+    {
+      "id": "pumpLabel",
+      "type": "wokwi-text",
+      "top": 170,
+      "left": 310,
+      "attrs": { "text": "INLET PUMP\nGreen = running" }
     }
   ],
   "connections": [
     [ "esp:TX", "$serialMonitor:RX", "" ],
     [ "esp:RX", "$serialMonitor:TX", "" ],
+    [ "esp:6", "tankDisplay:SDA", "blue", [] ],
+    [ "esp:7", "tankDisplay:SCL", "purple", [] ],
+    [ "esp:3V3.1", "tankDisplay:VCC", "red", [] ],
+    [ "esp:GND.1", "tankDisplay:GND", "black", [] ],
     [ "esp:4", "pumpResistor:1", "green", [] ],
     [ "pumpResistor:2", "pumpLed:A", "green", [] ],
     [ "pumpLed:C", "esp:GND.1", "black", [] ]
